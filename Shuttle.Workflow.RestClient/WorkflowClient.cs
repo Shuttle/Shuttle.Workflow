@@ -9,9 +9,9 @@ public class WorkflowClient : IWorkflowClient
     {
         ArgumentNullException.ThrowIfNull(httpClient);
 
-        Processes = RestService.For<IProcessApi>(httpClient);
-        States = RestService.For<IStateApi>(httpClient);
-        Semaphores = RestService.For<ISemaphoreApi>(httpClient);
+        Processes = RestService.ForGenerated<IProcessApi>(httpClient);
+        States = RestService.ForGenerated<IStateApi>(httpClient);
+        Semaphores = RestService.ForGenerated<ISemaphoreApi>(httpClient);
     }
 
     public IProcessApi Processes { get; }

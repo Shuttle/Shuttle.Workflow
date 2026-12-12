@@ -5,7 +5,7 @@ using Shuttle.Workflow.Messages.v1;
 
 namespace Shuttle.Workflow.Server.Handlers;
 
-public class SendProcessMessageHandler(ILogger<SendProcessMessageHandler> logger, IEventStore eventStore, ITransportMessagePipeline transportMessagePipeline, IDispatchTransportMessagePipeline dispatchTransportMessagePipeline) : IContextMessageHandler<SendProcessMessage>
+public class SendProcessMessageHandler(ILogger<SendProcessMessageHandler> logger, IEventStore eventStore, ITransportMessageMiddleware transportMessageMiddleware, IDispatchTransportMessageMiddleware dispatchTransportMessageMiddleware) : IContextMessageHandler<SendProcessMessage>
 {
     public async Task HandleAsync(IHandlerContext<SendProcessMessage> context, CancellationToken cancellationToken)
     {
@@ -33,7 +33,7 @@ public class SendProcessMessageHandler(ILogger<SendProcessMessageHandler> logger
             return;
         }
 
-        await transportMessagePipeline.ExecuteAsync(new(), builder =>
+        var transportMessageState = new TransportMessageState(new(), builder =>
         {
             builder.WithCorrelationId($"{processId}");
 
@@ -42,9 +42,11 @@ public class SendProcessMessageHandler(ILogger<SendProcessMessageHandler> logger
                 Key = "ProcessMessageId",
                 Value = message.Id.ToString()
             });
-        }, cancellationToken);
+        });
 
-        var transportMessage = transportMessagePipeline.State.GetTransportMessage();
+        await transportMessageMiddleware.InvokeAsync(transportMessageState, cancellationToken);
+
+        var transportMessage = transportMessageState.TransportMessage;
 
         if (transportMessage == null)
         {
@@ -65,6 +67,6 @@ public class SendProcessMessageHandler(ILogger<SendProcessMessageHandler> logger
 
         await eventStore.SaveAsync(stream, cancellationToken: cancellationToken);
 
-        await dispatchTransportMessagePipeline.ExecuteAsync(transportMessage, cancellationToken);
+        await dispatchTransportMessageMiddleware.InvokeAsync(new(transportMessage), cancellationToken);
     }
 }

@@ -11,7 +11,7 @@ public static class HandlerContextExtensions
         {
             ArgumentNullException.ThrowIfNull(context);
 
-            var transportMessage = Guard.AgainstNull(context.State.GetTransportMessage());
+            var transportMessage = Guard.AgainstNull(context.MiddlewareContext.State.TransportMessage);
 
             return !Guid.TryParse(transportMessage.CorrelationId, out var processId)
                 ? throw new InvalidOperationException($"Cannot determine the process id since the correlation id value '{transportMessage.CorrelationId}' is not a valid GUID.")

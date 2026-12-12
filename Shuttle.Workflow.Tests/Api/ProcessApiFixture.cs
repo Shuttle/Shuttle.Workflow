@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Moq;
 using NUnit.Framework;
 using Shuttle.Hopper;
+using Shuttle.Mediator;
 using Shuttle.Workflow.Application;
 using Shuttle.Workflow.Messages.v1;
 using Shuttle.Workflow.WebApi.Contracts.v1;
@@ -44,7 +45,7 @@ public class ProcessApiFixture
 
         Assert.That(response.IsSuccessStatusCode, Is.True);
 
-        factory.Mediator.Verify(m => m.SendAsync(It.IsAny<ContinueProcess>(), It.IsAny<CancellationToken>()), Times.Once);
+        factory.Mediator.Verify(m => m.SendAsync<MediatorMiddleware>(It.IsAny<ContinueProcess>(), It.IsAny<CancellationToken>()), Times.Once);
         factory.Bus.Verify(m => m.SendAsync(It.IsAny<SendProcessMessage>(), It.IsAny<Action<TransportMessageBuilder>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -64,7 +65,7 @@ public class ProcessApiFixture
 
         Assert.That(response.IsSuccessStatusCode, Is.True);
 
-        factory.Mediator.Verify(m => m.SendAsync(It.IsAny<Application.RegisterProcess>(), It.IsAny<CancellationToken>()), Times.Once);
+        factory.Mediator.Verify(m => m.SendAsync<MediatorMiddleware>(It.IsAny<Application.RegisterProcess>(), It.IsAny<CancellationToken>()), Times.Once);
         factory.Bus.Verify(m => m.SendAsync(It.IsAny<SendProcessMessage>(), It.IsAny<Action<TransportMessageBuilder>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -86,7 +87,7 @@ public class ProcessApiFixture
 
         Assert.That(response.IsSuccessStatusCode, Is.True);
 
-        factory.Mediator.Verify(m => m.SendAsync(It.Is<SetProcessOverdueAt>(command => command.ProcessId == processId && command.OverdueAt == overdueAt), It.IsAny<CancellationToken>()), Times.Once);
+        factory.Mediator.Verify(m => m.SendAsync<MediatorMiddleware>(It.Is<SetProcessOverdueAt>(command => command.ProcessId == processId && command.OverdueAt == overdueAt), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
@@ -134,9 +135,9 @@ public class ProcessApiFixture
             .ReturnsAsync([new() { Id = processId, Name = "process@1", Status = Process.StatusNames.Started, DateRegistered = DateTimeOffset.UtcNow }]);
 
         factory.Mediator
-            .Setup(m => m.SendAsync(It.IsAny<WaitProcess>(), It.IsAny<CancellationToken>()))
+            .Setup(m => m.SendAsync<MediatorMiddleware>(It.IsAny<WaitProcess>(), It.IsAny<CancellationToken>()))
             .Callback<object, CancellationToken>((command, _) => ((WaitProcess)command).WithContinuation(Guid.NewGuid(), messageId, DateTimeOffset.UtcNow))
-            .Returns(Task.CompletedTask);
+            .ReturnsAsync(true);
 
         var response = await client.PatchAsJsonAsync($"/v1/processes/{processId}/wait", new ProcessStatus { Message = "waiting" });
 
@@ -148,6 +149,6 @@ public class ProcessApiFixture
         Assert.That(continuation!.Token, Is.Not.EqualTo(Guid.Empty));
         Assert.That(continuation.MessageId, Is.EqualTo(messageId));
 
-        factory.Mediator.Verify(m => m.SendAsync(It.IsAny<WaitProcess>(), It.IsAny<CancellationToken>()), Times.Once);
+        factory.Mediator.Verify(m => m.SendAsync<MediatorMiddleware>(It.IsAny<WaitProcess>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

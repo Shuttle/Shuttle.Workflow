@@ -44,7 +44,7 @@ public static class HandlerContextExtensions
             var semaphoreResponse = await workflowClient.Semaphores.PostAsync(new()
             {
                 Key = key,
-                Owner = Guard.AgainstNull(context.State.GetTransportMessage()).CorrelationId
+                Owner = Guard.AgainstNull(context.MiddlewareContext.State.TransportMessage).CorrelationId
             }, cancellationToken);
 
             if (semaphoreResponse.StatusCode == HttpStatusCode.Conflict)
@@ -121,7 +121,7 @@ public static class HandlerContextExtensions
         {
             ArgumentNullException.ThrowIfNull(context);
 
-            var transportMessage = Guard.AgainstNull(context.State.GetTransportMessage());
+            var transportMessage = Guard.AgainstNull(context.MiddlewareContext.State.TransportMessage);
             return !Guid.TryParse(transportMessage.CorrelationId, out var processId)
                 ? throw new InvalidOperationException($"Cannot determine the process id since the correlation id value '{transportMessage.CorrelationId}' is not a valid GUID.")
                 : processId;
@@ -131,7 +131,7 @@ public static class HandlerContextExtensions
         {
             ArgumentNullException.ThrowIfNull(context);
 
-            var processMessageIdHeader = Guard.AgainstNull(context.State.GetTransportMessage()).Headers.FirstOrDefault(item => item.Key.Equals("ProcessMessageId", StringComparison.InvariantCulture));
+            var processMessageIdHeader = Guard.AgainstNull(context.MiddlewareContext.State.TransportMessage).Headers.FirstOrDefault(item => item.Key.Equals("ProcessMessageId", StringComparison.InvariantCulture));
 
             if (processMessageIdHeader == null)
             {
