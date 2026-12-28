@@ -9,7 +9,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
     <PackageReference Include="Shuttle.Mediator" Version="22.0.0" />
-    <PackageReference Include="Shuttle.Recall" Version="24.0.0" />
+    <PackageReference Include="Shuttle.Recall" Version="24.1.0" />
   </ItemGroup>
 
   <ItemGroup>
