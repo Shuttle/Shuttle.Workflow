@@ -16,6 +16,7 @@ public static class ServiceCollectionExtensions
 
             services.AddSingleton<IValidateOptions<WorkflowClientOptions>, WorkflowClientOptionsValidator>();
 
+            services.AddTransient<WorkflowHttpMessageHandler>();
             services.AddHttpClient<IWorkflowClient, WorkflowClient>("WorkflowClient", (serviceProvider, client) =>
                 {
                     var options = serviceProvider.GetRequiredService<IOptions<WorkflowClientOptions>>().Value;
